@@ -11,7 +11,7 @@ st.set_page_config(
 # Load model
 @st.cache_resource
 def load_model():
-    return tf.keras.models.load_model("best_currency_model.keras")
+    return tf.keras.models.load_model("best_currency_model.keras",compile=False)
 
 best_model = load_model()
 
