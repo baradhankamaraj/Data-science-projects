@@ -15,6 +15,7 @@ def load_model():
 
 best_model = load_model()
 
+
 # Class labels
 class_names = [
     "10",
