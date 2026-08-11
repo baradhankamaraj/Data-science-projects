@@ -1,8 +1,9 @@
 import os
 from langchain_community.document_loaders import PyMuPDFLoader
+from pathlib import Path
 
-base_folder = r"F:\Rag poject AI\goverment scheme project"
-
+# base_folder = r"F:\Rag poject AI\goverment scheme project"
+BASE_DIR = Path(__file__).resolve().parent
 documents = []
 
 replacements = {
@@ -11,9 +12,9 @@ replacements = {
     "PIV": "PM",
 }
 
-for root, dirs, files in os.walk(base_folder):
+for root, dirs, files in os.walk(BASE_DIR):
     for file in files:
-        if file.endswith(".pdf"):
+        if file.lower().endswith(".pdf"):
             pdf_path = os.path.join(root, file)
 
             loader = PyMuPDFLoader(pdf_path)
