@@ -1,6 +1,11 @@
 import streamlit as st
 import numpy as np
 import tensorflow as tf
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+MODEL_PATH = BASE_DIR / "best_currency_model.keras"
+
 
 st.set_page_config(
     page_title="Indian Currency Detection",
@@ -11,7 +16,7 @@ st.set_page_config(
 # Load model
 @st.cache_resource
 def load_model():
-    return tf.keras.models.load_model("best_currency_model.keras",compile=False)
+    return tf.keras.models.load_model(MODEL_PATH, compile=False)
 
 best_model = load_model()
 
