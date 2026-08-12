@@ -1,14 +1,14 @@
 from huggingface_hub import InferenceClient
 from dotenv import load_dotenv
 import os
-
+from groq import Groq
 load_dotenv()
 
-from openai import OpenAI
+# from openai import OpenAI
 
-client = OpenAI(
+client = Groq(
     api_key=os.environ.get("GROQ_API_KEY"),
-    base_url="https://api.groq.com/openai/v1",
+    # base_url="https://api.groq.com/openai/v1",
 )
 
 MODEL = "llama-3.3-70b-versatile"

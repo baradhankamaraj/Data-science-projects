@@ -8,4 +8,4 @@ faiss-cpu
 pymupdf
 python-dotenv
 streamlit
-openai
+groq
