@@ -1,10 +1,17 @@
 import os
-from langchain_community.document_loaders import PyMuPDFLoader
+import re
 from pathlib import Path
+from langchain_community.document_loaders import PyMuPDFLoader
 
-# base_folder = r"F:\Rag poject AI\goverment scheme project"
+
 BASE_DIR = Path(__file__).resolve().parent
+
 documents = []
+
+
+# ============================================================
+# OCR / PDF extraction corrections
+# ============================================================
 
 replacements = {
     "PI\\/": "PM",
@@ -12,29 +19,113 @@ replacements = {
     "PIV": "PM",
 }
 
+
+# ============================================================
+# TEXT CLEANING
+# ============================================================
+
+def clean_text(text):
+
+    # -----------------------------------------
+    # Remove website
+    # -----------------------------------------
+
+    text = text.replace(
+        "www.pmfby.gov.in",
+        ""
+    )
+
+    # -----------------------------------------
+    # Remove PDF header/footer
+    # -----------------------------------------
+
+    text = re.sub(
+        r"Operational Guidelines 2023 of PMFBY\s*\d+",
+        "",
+        text,
+        flags=re.IGNORECASE
+    )
+
+    # -----------------------------------------
+    # Remove excessive spaces
+    # -----------------------------------------
+
+    text = re.sub(
+        r"[ \t]+",
+        " ",
+        text
+    )
+
+    # -----------------------------------------
+    # Normalize blank lines
+    # -----------------------------------------
+
+    text = re.sub(
+        r"\n\s*\n+",
+        "\n\n",
+        text
+    )
+
+    return text.strip()
+
+
+# ============================================================
+# LOAD ALL PDF DOCUMENTS
+# ============================================================
+
 for root, dirs, files in os.walk(BASE_DIR):
+
     for file in files:
-        if file.lower().endswith(".pdf"):
-            pdf_path = os.path.join(root, file)
 
-            loader = PyMuPDFLoader(pdf_path)
-            docs = loader.load()
+        if not file.lower().endswith(".pdf"):
+            continue
 
-            # Add metadata and clean text
-            scheme_name = os.path.basename(root)
+        pdf_path = os.path.join(root, file)
 
-            for doc in docs:
-                text = doc.page_content
+        # print(f"Loading: {file}")
 
-                # Replace incorrect text
-                for wrong, correct in replacements.items():
-                    text = text.replace(wrong, correct)
+        loader = PyMuPDFLoader(pdf_path)
 
-                doc.page_content = text
+        docs = loader.load()
 
-                doc.metadata["scheme"] = scheme_name
-                doc.metadata["file_name"] = file
+        scheme_name = os.path.basename(root)
 
-            documents.extend(docs)
+        for doc in docs:
+
+            text = doc.page_content
+
+            # -----------------------------------------
+            # OCR / PDF extraction corrections
+            # -----------------------------------------
+
+            for wrong, correct in replacements.items():
+
+                text = text.replace(
+                    wrong,
+                    correct
+                )
+
+            # -----------------------------------------
+            # Clean text
+            # -----------------------------------------
+
+            text = clean_text(text)
+
+            doc.page_content = text
+
+            # -----------------------------------------
+            # Metadata
+            # -----------------------------------------
+
+            doc.metadata["scheme"] = scheme_name
+
+            doc.metadata["file_name"] = file
+
+            doc.metadata["source"] = file
+
+            documents.append(doc)
+
 
 # print("Total Pages:", len(documents))
+
+

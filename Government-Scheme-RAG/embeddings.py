@@ -13,4 +13,4 @@ embedds = HuggingFaceEmbeddings(
     }
 )
 
-print(f"Using device: {device}")
+# print(f"Using device: {device}")

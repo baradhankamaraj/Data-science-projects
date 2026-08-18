@@ -9,3 +9,5 @@ pymupdf
 python-dotenv
 streamlit
 groq
+rank_bm25
+openai

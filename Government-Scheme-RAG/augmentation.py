@@ -1,19 +1,13 @@
 import json
 import re
-from langchain_community.vectorstores import FAISS
-# from langchain_core.prompts import PromptTemplate
-from vectorstore import vectordb
 from llm import llm_call
+from hybird_search import get_retriever
 
 
 
-retriever = vectordb.as_retriever(
-    search_type="similarity_score_threshold",
-    search_kwargs={
-        "score_threshold": 0.5,
-        "k": 3
-    }
-)
+
+
+
 
 def is_scheme_question(question):
 
@@ -21,27 +15,40 @@ def is_scheme_question(question):
         {
             "role": "system",
             "content": """
-        You are a classifier.
+            You are a strict classifier for an Indian Government Scheme
+            question-answering system.
 
-        Determine whether the user's question is specifically about Indian Government Schemes.
+            Classify the user's question as:
 
-        Return ONLY one word:
+            YES = The question asks about an Indian Government Scheme,
+            government welfare scheme, government program, subsidy,
+            scheme benefit, eligibility, objective, application process,
+            financial assistance, coverage, implementation, or features
+            of a government scheme.
 
-        YES
-        or
-        NO
+            NO = The question is unrelated to Indian Government Schemes.
 
-        Return NO if the question is about:
-        - Prime Minister
-        - President
-        - Ministers
-        - Politics
-        - Current affairs
-        - History
-        - Geography
-        - General knowledge
-        - Anything not directly asking about a government scheme.
-"""
+            Examples of YES:
+            - What is PM-KISAN?
+            - What are the objectives of PMFBY?
+            - Who is eligible for PM-KISAN?
+            - What benefits does PMFBY provide?
+            - How can I apply for PM-KISAN?
+            - What is the subsidy under this scheme?
+
+            Examples of NO:
+            - Who is the Prime Minister of India?
+            - Who is the President of India?
+            - What is the capital of India?
+            - What is the history of India?
+            - What is the population of India?
+            - Who is the current Finance Minister?
+
+            Return ONLY:
+            YES
+            or
+            NO
+            """
         },
         {
             "role": "user",
@@ -52,10 +59,17 @@ def is_scheme_question(question):
     response = llm_call(
         messages,
         temperature=0,
-        max_tokens=5
+        max_tokens=150,
+        reasoning_effort="low"
     )
 
-    return response.strip().upper() == "YES"
+    # print("RAW LLM RESPONSE:", repr(response))
+
+    result = response.strip().upper()
+
+    # print("PROCESSED RESPONSE:", repr(result))
+
+    return result.startswith("YES")
 
 def self_rag(question: str):
 
@@ -77,6 +91,13 @@ def self_rag(question: str):
     # ======================================================
 
     # print("\nRetrieving documents...")
+    retriever = get_retriever(question)
+
+    if retriever is None:
+        return {
+            "Question": question,
+            "Answer": "I could not identify the government scheme."
+        }
 
     docs = retriever.invoke("query: " + question)
 
@@ -127,19 +148,37 @@ def self_rag(question: str):
             You are a Government Scheme Assistant.
 
             Answer the user's question ONLY using the provided context.
-            
+
             Instructions:
+
             - Answer the specific question asked.
-            - Include all information from the context that is directly relevant to the question.
-            - If the answer requires multiple facts from different documents, combine them into a single complete answer.
-            - Do not omit relevant information.
+            - Include all information from the context that is directly relevant
+            to the question.
+            - If the answer requires multiple facts from different documents,
+            combine them into one complete answer.
+            - Do not omit relevant information from the context.
             - Do not use your own knowledge.
             - Do not guess.
-            - Do not infer.
+            - Do not infer information that is not explicitly stated.
+            - Do not invent or assume facts.
             - Do not include information unrelated to the question.
-            - Do not invent, assume, or infer information that is not explicitly stated in the context.
-            - If the context does not contain enough information to answer the question, reply exactly:
-              I cannot answer this from the provided documents.
+            - Do not mention documents.
+            - Do not write "Document 1", "Document 2", etc.
+            - Do not mention the retrieval process.
+            - Preserve important conditions, limitations, exceptions, and
+            qualifications stated in the context.
+            - Do not generalize information from a specific example, district,
+            state, UT, cluster, table, or case to the entire scheme unless
+            the context explicitly makes that general statement.
+            - If the context says something is optional, conditional, subject
+            to approval, applicable only to a particular area, or otherwise
+            limited, preserve that qualification in the answer.
+            - When information comes from a table or example, clearly indicate
+            that it is from that table or example when necessary.
+            - If the context does not contain enough information to answer
+            the question, reply exactly:
+
+            I cannot answer this from the provided documents.
             
             """
         )
@@ -163,7 +202,7 @@ def self_rag(question: str):
         response = llm_call(
         messages,
         temperature=0.1,
-        max_tokens=256
+        max_tokens=800
     )
         # print("="*50)
         # print("ANSWER SENT TO CRITIQUE")
@@ -241,7 +280,8 @@ def self_rag(question: str):
         critique_response = llm_call(
         critique_messages,
         temperature=0,
-        max_tokens=40)
+        max_tokens=500,
+        reasoning_effort="low")
         # Remove Markdown code fences if present
         critique_response = critique_response.replace("```json", "")
         critique_response = critique_response.replace("```", "")
@@ -269,8 +309,8 @@ def self_rag(question: str):
     
     match = re.search(r"\{.*\}", critique_response, re.DOTALL)
     if not match:
-        print("No JSON found!")
-        print(critique_response)
+        # print("No JSON found!")
+        # print(critique_response)
         return {
     "Question": question,
     "Answer": response,
@@ -280,9 +320,9 @@ def self_rag(question: str):
     try:
         scores = json.loads(match.group())
     except json.JSONDecodeError as e:
-        print("Invalid JSON")
-        print(e)
-        print(match.group())
+        # print("Invalid JSON")
+        # print(e)
+        # print(match.group())
         return
 
     
