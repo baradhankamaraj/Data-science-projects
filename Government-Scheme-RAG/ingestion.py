@@ -17,7 +17,7 @@ replacements = {
     "PI\\/": "PM",
     "PI/": "PM",
     "PIV": "PM",
-}.
+}
 30
 
 
