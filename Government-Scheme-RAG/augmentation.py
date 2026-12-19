@@ -323,7 +323,7 @@ def self_rag(question: str):
         # print("Invalid JSON")
         # print(e)
         # print(match.group())
-        return
+        return e
 
     
     

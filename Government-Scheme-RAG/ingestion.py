@@ -17,7 +17,8 @@ replacements = {
     "PI\\/": "PM",
     "PI/": "PM",
     "PIV": "PM",
-}
+}.
+30
 
 
 # ============================================================
@@ -26,25 +27,11 @@ replacements = {
 
 def clean_text(text):
 
-    # -----------------------------------------
-    # Remove website
-    # -----------------------------------------
 
-    text = text.replace(
-        "www.pmfby.gov.in",
-        ""
-    )
 
-    # -----------------------------------------
-    # Remove PDF header/footer
-    # -----------------------------------------
 
-    text = re.sub(
-        r"Operational Guidelines 2023 of PMFBY\s*\d+",
-        "",
-        text,
-        flags=re.IGNORECASE
-    )
+
+
 
     # -----------------------------------------
     # Remove excessive spaces

@@ -1,9 +1,13 @@
+
 langchain
 langchain-community
-langchain-huggingface
+langchain-huggingface[full]
 langchain-text-splitters
 huggingface-hub
-sentence-transformers
+sentence-transformers>=5.2.0
+transformers>=5.0.0
+torch>=2.2.0
+six>=1.16.0
 faiss-cpu
 pymupdf
 python-dotenv
